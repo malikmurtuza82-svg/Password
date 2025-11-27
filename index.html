@@ -1,0 +1,497 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Password Generator</title>
+  <script src="/_sdk/element_sdk.js"></script>
+  <style>
+        body {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            height: 100%;
+            width: 100%;
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+        }
+
+        html {
+            height: 100%;
+            width: 100%;
+        }
+
+        .app-wrapper {
+            width: 100%;
+            min-height: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 2rem;
+        }
+
+        .password-container {
+            background: white;
+            border-radius: 20px;
+            padding: 3rem;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.1);
+            max-width: 500px;
+            width: 100%;
+        }
+
+        .title {
+            margin: 0 0 2rem 0;
+            text-align: center;
+            font-weight: 700;
+        }
+
+        .password-display {
+            display: flex;
+            gap: 0.75rem;
+            margin-bottom: 2rem;
+        }
+
+        .password-input {
+            flex: 1;
+            padding: 1rem;
+            border: 2px solid #e5e7eb;
+            border-radius: 12px;
+            font-size: 1rem;
+            font-family: 'Courier New', monospace;
+            background: #f9fafb;
+            letter-spacing: 0.5px;
+        }
+
+        .copy-button {
+            padding: 1rem 1.5rem;
+            border: none;
+            border-radius: 12px;
+            font-size: 0.95rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .copy-button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+        }
+
+        .copy-button:active {
+            transform: translateY(0);
+        }
+
+        .options-section {
+            margin-bottom: 2rem;
+        }
+
+        .option-group {
+            margin-bottom: 1.25rem;
+        }
+
+        .option-label {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            cursor: pointer;
+            padding: 0.75rem;
+            border-radius: 8px;
+            transition: background 0.2s ease;
+        }
+
+        .option-label:hover {
+            background: #f9fafb;
+        }
+
+        .option-checkbox {
+            width: 20px;
+            height: 20px;
+            cursor: pointer;
+            accent-color: #3b82f6;
+        }
+
+        .option-text {
+            flex: 1;
+            font-size: 0.95rem;
+            font-weight: 500;
+        }
+
+        .length-control {
+            margin-bottom: 1.5rem;
+        }
+
+        .length-label {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 0.75rem;
+            font-size: 0.95rem;
+            font-weight: 500;
+        }
+
+        .length-value {
+            font-weight: 700;
+            padding: 0.25rem 0.75rem;
+            border-radius: 6px;
+        }
+
+        .length-slider {
+            width: 100%;
+            height: 8px;
+            border-radius: 4px;
+            outline: none;
+            cursor: pointer;
+        }
+
+        .generate-button {
+            width: 100%;
+            padding: 1.25rem;
+            border: none;
+            border-radius: 12px;
+            font-size: 1.1rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .generate-button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(0, 0, 0, 0.2);
+        }
+
+        .generate-button:active {
+            transform: translateY(0);
+        }
+
+        .copy-notification {
+            position: fixed;
+            bottom: 2rem;
+            left: 50%;
+            transform: translateX(-50%) translateY(100px);
+            padding: 1rem 2rem;
+            border-radius: 12px;
+            font-weight: 600;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+            opacity: 0;
+            transition: all 0.3s ease;
+            pointer-events: none;
+        }
+
+        .copy-notification.show {
+            transform: translateX(-50%) translateY(0);
+            opacity: 1;
+        }
+    </style>
+
+  <style>@view-transition { navigation: auto; }</style>
+  <script src="/_sdk/data_sdk.js" type="text/javascript"></script>
+  <script src="https://cdn.tailwindcss.com" type="text/javascript"></script>
+</head>
+
+<body>
+  <div class="app-wrapper">
+   <div class="password-container">
+    <h2 class="title" id="title">Password Generator</h2>
+
+    <div class="password-display">
+      <input type="text" class="password-input" id="password" readonly>
+      <button class="copy-button" id="copyButton" onclick="copyPassword()">Copy</button>
+    </div>
+
+    <div class="length-control">
+     <div class="length-label">
+       <span id="lengthLabel">Password Length</span>
+       <span class="length-value" id="lengthValue">16</span>
+     </div>
+
+     <input type="range" class="length-slider" id="lengthSlider" min="8" max="32" value="16" oninput="updateLength()">
+    </div>
+
+    <div class="options-section">
+     <div class="option-group">
+       <label class="option-label">
+         <input type="checkbox" class="option-checkbox" id="uppercase" checked>
+         <span class="option-text">Include Uppercase Letters (A-Z)</span>
+       </label>
+     </div>
+
+     <div class="option-group">
+       <label class="option-label">
+         <input type="checkbox" class="option-checkbox" id="lowercase" checked>
+         <span class="option-text">Include Lowercase Letters (a-z)</span>
+       </label>
+     </div>
+
+     <div class="option-group">
+       <label class="option-label">
+         <input type="checkbox" class="option-checkbox" id="numbers" checked>
+         <span class="option-text">Include Numbers (0-9)</span>
+       </label>
+     </div>
+
+     <div class="option-group">
+       <label class="option-label">
+         <input type="checkbox" class="option-checkbox" id="symbols" checked>
+         <span class="option-text">Include Symbols (!@#$%^&*)</span>
+       </label>
+     </div>
+    </div>
+
+    <button class="generate-button" id="generateButton" onclick="generatePassword()">Generate Password</button>
+   </div>
+  </div>
+
+  <div class="copy-notification" id="notification">
+   Password copied to clipboard!
+  </div>
+
+  <script>
+    const defaultConfig = {
+        background_color: "#667eea",
+        surface_color: "#ffffff",
+        text_color: "#1f2937",
+        primary_button_color: "#3b82f6",
+        secondary_button_color: "#10b981",
+        font_family: "Inter",
+        font_size: 16,
+        app_title: "Password Generator",
+        length_label: "Password Length",
+        uppercase_option: "Include Uppercase Letters (A-Z)",
+        lowercase_option: "Include Lowercase Letters (a-z)",
+        numbers_option: "Include Numbers (0-9)",
+        symbols_option: "Include Symbols (!@#$%^&*)",
+        generate_button_text: "Generate Password",
+        copy_button_text: "Copy"
+    };
+
+    async function onConfigChange(config) {
+        const backgroundColor = config.background_color || defaultConfig.background_color;
+        const surfaceColor = config.surface_color || defaultConfig.surface_color;
+        const textColor = config.text_color || defaultConfig.text_color;
+        const primaryButtonColor = config.primary_button_color || defaultConfig.primary_button_color;
+        const secondaryButtonColor = config.secondary_button_color || defaultConfig.secondary_button_color;
+        const fontFamily = config.font_family || defaultConfig.font_family;
+        const fontSize = config.font_size || defaultConfig.font_size;
+
+        const baseFontStack = '-apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
+        document.body.style.fontFamily = `${fontFamily}, ${baseFontStack}`;
+
+        document.querySelector('.app-wrapper').style.background = backgroundColor;
+        document.querySelector('.password-container').style.background = surfaceColor;
+        document.querySelector('.password-container').style.color = textColor;
+        
+        document.getElementById('title').textContent = config.app_title || defaultConfig.app_title;
+        document.getElementById('title').style.color = textColor;
+        document.getElementById('title').style.fontSize = `${fontSize * 1.5}px`;
+        
+        document.getElementById('lengthLabel').textContent = config.length_label || defaultConfig.length_label;
+        document.getElementById('lengthLabel').style.color = textColor;
+        document.getElementById('lengthLabel').style.fontSize = `${fontSize * 0.9}px`;
+        
+        document.getElementById('lengthValue').style.background = primaryButtonColor;
+        document.getElementById('lengthValue').style.color = surfaceColor;
+        document.getElementById('lengthValue').style.fontSize = `${fontSize * 0.9}px`;
+
+        const optionTexts = document.querySelectorAll('.option-text');
+        optionTexts[0].textContent = config.uppercase_option || defaultConfig.uppercase_option;
+        optionTexts[1].textContent = config.lowercase_option || defaultConfig.lowercase_option;
+        optionTexts[2].textContent = config.numbers_option || defaultConfig.numbers_option;
+        optionTexts[3].textContent = config.symbols_option || defaultConfig.symbols_option;
+        
+        optionTexts.forEach(text => {
+            text.style.color = textColor;
+            text.style.fontSize = `${fontSize * 0.9}px`;
+        });
+
+        document.querySelector('.length-slider').style.background = `linear-gradient(to right, ${primaryButtonColor} 0%, ${primaryButtonColor} 50%, #e5e7eb 50%, #e5e7eb 100%)`;
+
+        const copyButton = document.getElementById('copyButton');
+        copyButton.textContent = config.copy_button_text || defaultConfig.copy_button_text;
+        copyButton.style.background = secondaryButtonColor;
+        copyButton.style.color = surfaceColor;
+        copyButton.style.fontSize = `${fontSize * 0.9}px`;
+
+        const generateButton = document.getElementById('generateButton');
+        generateButton.textContent = config.generate_button_text || defaultConfig.generate_button_text;
+        generateButton.style.background = primaryButtonColor;
+        generateButton.style.color = surfaceColor;
+        generateButton.style.fontSize = `${fontSize * 1.05}px`;
+
+        document.getElementById('notification').style.background = secondaryButtonColor;
+        document.getElementById('notification').style.color = surfaceColor;
+        document.getElementById('notification').style.fontSize = `${fontSize}px`;
+
+        document.getElementById('password').style.color = textColor;
+        document.getElementById('password').style.fontSize = `${fontSize}px`;
+    }
+
+    function generatePassword() {
+        const length = parseInt(document.getElementById('lengthSlider').value);
+        const includeUppercase = document.getElementById('uppercase').checked;
+        const includeLowercase = document.getElementById('lowercase').checked;
+        const includeNumbers = document.getElementById('numbers').checked;
+        const includeSymbols = document.getElementById('symbols').checked;
+
+        if (!includeUppercase && !includeLowercase && !includeNumbers && !includeSymbols) {
+            document.getElementById('password').value = 'Please select at least one option';
+            return;
+        }
+
+        const uppercase = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+        const lowercase = 'abcdefghijklmnopqrstuvwxyz';
+        const numbers = '0123456789';
+        const symbols = '!@#$%^&*()_+-=[]{}|;:,.<>?';
+
+        let chars = '';
+        if (includeUppercase) chars += uppercase;
+        if (includeLowercase) chars += lowercase;
+        if (includeNumbers) chars += numbers;
+        if (includeSymbols) chars += symbols;
+
+        let password = '';
+        for (let i = 0; i < length; i++) {
+            password += chars.charAt(Math.floor(Math.random() * chars.length));
+        }
+
+        document.getElementById('password').value = password;
+    }
+
+    function copyPassword() {
+        const passwordInput = document.getElementById('password');
+        const password = passwordInput.value;
+
+        if (!password || password === 'Please select at least one option') return;
+
+        navigator.clipboard.writeText(password).then(() => {
+            const notification = document.getElementById('notification');
+            notification.classList.add('show');
+
+            setTimeout(() => {
+                notification.classList.remove('show');
+            }, 2000);
+        });
+    }
+
+    function updateLength() {
+        const length = document.getElementById('lengthSlider').value;
+        document.getElementById('lengthValue').textContent = length;
+        
+        const slider = document.getElementById('lengthSlider');
+        const percent = ((length - slider.min) / (slider.max - slider.min)) * 100;
+        const primaryColor = window.elementSdk?.config?.primary_button_color || defaultConfig.primary_button_color;
+
+        slider.style.background = `linear-gradient(to right, ${primaryColor} 0%, ${primaryColor} ${percent}%, #e5e7eb ${percent}%, #e5e7eb 100%)`;
+    }
+
+    if (window.elementSdk) {
+        window.elementSdk.init({
+            defaultConfig,
+            onConfigChange,
+            mapToCapabilities: (config) => ({
+                recolorables: [
+                    {
+                        get: () => config.background_color || defaultConfig.background_color,
+                        set: (value) => {
+                            config.background_color = value;
+                            window.elementSdk.setConfig({ background_color: value });
+                        }
+                    },
+                    {
+                        get: () => config.surface_color || defaultConfig.surface_color,
+                        set: (value) => {
+                            config.surface_color = value;
+                            window.elementSdk.setConfig({ surface_color: value });
+                        }
+                    },
+                    {
+                        get: () => config.text_color || defaultConfig.text_color,
+                        set: (value) => {
+                            config.text_color = value;
+                            window.elementSdk.setConfig({ text_color: value });
+                        }
+                    },
+                    {
+                        get: () => config.primary_button_color || defaultConfig.primary_button_color,
+                        set: (value) => {
+                            config.primary_button_color = value;
+                            window.elementSdk.setConfig({ primary_button_color: value });
+                        }
+                    },
+                    {
+                        get: () => config.secondary_button_color || defaultConfig.secondary_button_color,
+                        set: (value) => {
+                            config.secondary_button_color = value;
+                            window.elementSdk.setConfig({ secondary_button_color: value });
+                        }
+                    }
+                ],
+                borderables: [],
+                fontEditable: {
+                    get: () => config.font_family || defaultConfig.font_family,
+                    set: (value) => {
+                        config.font_family = value;
+                        window.elementSdk.setConfig({ font_family: value });
+                    }
+                },
+                fontSizeable: {
+                    get: () => config.font_size || defaultConfig.font_size,
+                    set: (value) => {
+                        config.font_size = value;
+                        window.elementSdk.setConfig({ font_size: value });
+                    }
+                }
+            }),
+            mapToEditPanelValues: (config) => new Map([
+                ["app_title", config.app_title || defaultConfig.app_title],
+                ["length_label", config.length_label || defaultConfig.length_label],
+                ["uppercase_option", config.uppercase_option || defaultConfig.uppercase_option],
+                ["lowercase_option", config.lowercase_option || defaultConfig.lowercase_option],
+                ["numbers_option", config.numbers_option || defaultConfig.numbers_option],
+                ["symbols_option", config.symbols_option || defaultConfig.symbols_option],
+                ["generate_button_text", config.generate_button_text || defaultConfig.generate_button_text],
+                ["copy_button_text", config.copy_button_text || defaultConfig.copy_button_text]
+            ])
+        });
+    }
+
+    generatePassword();
+    updateLength();
+  </script>
+
+  <script>
+  (function(){
+      function c(){
+          var b=a.contentDocument||a.contentWindow.document;
+          if(b){
+              var d=b.createElement('script');
+              d.innerHTML="window.__CF$cv$params={r:'9a51dd5cb4bd3c58',t:'MTc2NDI0OTAxNi4wMDAwMDA='};var a=document.createElement('script');a.nonce='';a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";
+              b.getElementsByTagName('head')[0].appendChild(d)
+          }
+      }
+      if(document.body){
+          var a=document.createElement('iframe');
+          a.height=1;
+          a.width=1;
+          a.style.position='absolute';
+          a.style.top=0;
+          a.style.left=0;
+          a.style.border='none';
+          a.style.visibility='hidden';
+          document.body.appendChild(a);
+
+          if('loading'!==document.readyState) c();
+          else if(window.addEventListener) document.addEventListener('DOMContentLoaded',c);
+          else{
+              var e=document.onreadystatechange||function(){};
+              document.onreadystatechange=function(b){
+                  e(b);
+                  'loading'!==document.readyState&&(document.onreadystatechange=e,c())
+              }
+          }
+      }
+  })();
+  </script>
+
+</body>
+</html>
